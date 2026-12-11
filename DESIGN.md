@@ -784,11 +784,10 @@ create these tokens):
 
 Note that shipped control text is `--k-text-md` = `14px`, the size of the draft's `body-sm`.
 
-Shipped styling sets `text-transform: uppercase` on buttons, badges, status labels, field
-labels, metric labels (`.metric span`), top-bar meta labels (`.topbar-meta-item span`),
-eyebrows, panel headings, and titles (`.topbar h1`, `.dialog__title`). That is current
-implementation, not a rule from the draft; keep it consistent until a typography decision
-changes it.
+**Station (owner ruling, 2026-12-11).** Use sentence case throughout Station, preserving
+proper names. The only uppercase treatment is the label above a live list, styled with
+Station's `--st-label` token. Its source text stays in sentence case. Existing uppercase
+styles are tracked for removal in Station.
 
 ### Wordmark
 
