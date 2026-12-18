@@ -225,6 +225,12 @@
   }
 }
 
+/* A product's own Reduced choice (data-motion="reduce", see tokens.css). */
+[data-motion="reduce"] .skeleton {
+  animation: none;
+  opacity: 0.5;
+}
+
 .statusbar {
   display: flex;
   align-items: center;
@@ -652,11 +658,80 @@
   border-radius: var(--k-radius-overlay);
   box-shadow: var(--k-elevation-overlay);
   z-index: var(--k-z-modal);
+  /* Motion (opacity and transforms only). The closed values below are where
+     an exit ends and, through @starting-style, where an entrance begins; the
+     open state is the resting one. Motion never delays the dialog's
+     semantics: showModal() and close() take effect at once (focus moves, the
+     close event fires), and a closing dialog takes no pointer events while
+     it fades. */
+  opacity: 0;
+  translate: 0 var(--k-space-2);
+  scale: 0.98;
+  transition:
+    opacity var(--k-dur-fast) var(--k-ease-in),
+    translate var(--k-dur-fast) var(--k-ease-in),
+    scale var(--k-dur-fast) var(--k-ease-in);
+}
+
+.dialog[open] {
+  opacity: 1;
+  translate: none;
+  scale: none;
+  transition:
+    opacity var(--k-dur-slow) var(--k-ease),
+    translate var(--k-dur-slow) var(--k-ease),
+    scale var(--k-dur-slow) var(--k-ease);
+}
+
+.dialog:not([open]),
+.dialog:not([open])::backdrop {
+  pointer-events: none;
 }
 
 .dialog::backdrop {
   background: color-mix(in oklab, var(--k-bg) 70%, transparent);
   backdrop-filter: blur(2px);
+  opacity: 0;
+  transition: opacity var(--k-dur-fast) var(--k-ease-in);
+}
+
+.dialog[open]::backdrop {
+  opacity: 1;
+  transition: opacity var(--k-dur-slow) var(--k-ease);
+}
+
+@starting-style {
+  .dialog[open] {
+    opacity: 0;
+    translate: 0 var(--k-space-2);
+    scale: 0.98;
+  }
+
+  .dialog[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+/* The exit: display and overlay transition discretely, so a closed dialog
+   stays rendered in the top layer until its fade ends. Only where overlay is
+   supported: without it the dialog would leave the top layer at once and
+   flash in the page flow while display lingered, so it closes instantly. */
+@supports (overlay: auto) {
+  .dialog {
+    transition:
+      opacity var(--k-dur-fast) var(--k-ease-in),
+      translate var(--k-dur-fast) var(--k-ease-in),
+      scale var(--k-dur-fast) var(--k-ease-in),
+      display var(--k-dur-fast) allow-discrete,
+      overlay var(--k-dur-fast) allow-discrete;
+  }
+
+  .dialog::backdrop {
+    transition:
+      opacity var(--k-dur-fast) var(--k-ease-in),
+      display var(--k-dur-fast) allow-discrete,
+      overlay var(--k-dur-fast) allow-discrete;
+  }
 }
 
 .dialog__surface {
@@ -775,6 +850,20 @@
   border-radius: var(--k-radius-overlay);
   box-shadow: var(--k-elevation-overlay);
   pointer-events: auto;
+  transition: opacity var(--k-dur) var(--k-ease), translate var(--k-dur) var(--k-ease);
+}
+
+/* A toast rises in from the stack's edge. */
+@starting-style {
+  .toast {
+    opacity: 0;
+    translate: 0 var(--k-space-2);
+  }
+
+  .toast-host--top .toast,
+  .toast-host--top-start .toast {
+    translate: 0 calc(var(--k-space-2) * -1);
+  }
 }
 
 .toast--positive {
@@ -795,6 +884,15 @@
 
 .toast--neutral {
   border-left-color: var(--k-neutral);
+}
+
+.toast--leaving {
+  /* A dismissed toast fades out before it is removed (k-toast-host adds this
+     class, then removes the toast when the fade ends). It takes no pointer
+     events while it fades. */
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--k-dur-fast) var(--k-ease-in), translate var(--k-dur-fast) var(--k-ease-in);
 }
 
 .toast__body {
@@ -865,9 +963,16 @@
   box-shadow: var(--k-elevation-overlay);
   font-size: var(--k-text-xs);
   line-height: var(--k-leading-normal);
+  /* Hidden, the bubble sits a step toward its trigger (each placement sets
+     the offset with translate, beside its positioning transform) and fades
+     in from there. Visibility transitions on the way out only, so the
+     bubble stays visible while it fades. */
   opacity: 0;
   visibility: hidden;
-  transition: opacity var(--k-dur) var(--k-ease);
+  transition:
+    opacity var(--k-dur-fast) var(--k-ease-in),
+    translate var(--k-dur-fast) var(--k-ease-in),
+    visibility var(--k-dur-fast);
   pointer-events: none;
 }
 
@@ -875,6 +980,9 @@
 .tooltip-wrapper:focus-within .tooltip {
   opacity: 1;
   visibility: visible;
+  translate: none;
+  /* Visibility is not in the list: it turns visible at once on the way in. */
+  transition: opacity var(--k-dur) var(--k-ease), translate var(--k-dur) var(--k-ease);
 }
 
 .tooltip--top {
@@ -882,6 +990,7 @@
   left: 50%;
   transform: translateX(-50%);
   margin-bottom: var(--k-space-2);
+  translate: 0 calc(var(--k-space-1) / 2);
 }
 
 .tooltip--bottom {
@@ -889,6 +998,7 @@
   left: 50%;
   transform: translateX(-50%);
   margin-top: var(--k-space-2);
+  translate: 0 calc(var(--k-space-1) / -2);
 }
 
 .tooltip--left {
@@ -896,6 +1006,7 @@
   top: 50%;
   transform: translateY(-50%);
   margin-right: var(--k-space-2);
+  translate: calc(var(--k-space-1) / 2) 0;
 }
 
 .tooltip--right {
@@ -903,6 +1014,7 @@
   top: 50%;
   transform: translateY(-50%);
   margin-left: var(--k-space-2);
+  translate: calc(var(--k-space-1) / -2) 0;
 }
 
 /* Popover: click-triggered panel anchored to its trigger, layering at the
@@ -927,6 +1039,22 @@
   border: var(--k-border-thin) solid var(--k-line-strong);
   border-radius: var(--k-radius-overlay);
   box-shadow: var(--k-elevation-overlay);
+  transition: opacity var(--k-dur) var(--k-ease), translate var(--k-dur) var(--k-ease);
+}
+
+/* The panel drops in from its trigger as it opens (React mounts it; the
+   element unhides it). It closes at once: React unmounts it on close, and
+   the element matches that. */
+@starting-style {
+  .popover__panel {
+    opacity: 0;
+    translate: 0 calc(var(--k-space-1) * -1);
+  }
+
+  .popover__panel--top-start,
+  .popover__panel--top-end {
+    translate: 0 var(--k-space-1);
+  }
 }
 
 .popover__panel--bottom-start {

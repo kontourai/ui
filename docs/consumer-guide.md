@@ -345,6 +345,50 @@ Rules:
 - Keep the product identity in a theme class, not in copied primitive CSS.
 - Use `--k-*` tokens for local styles and derive product-specific aliases from `--k-*`.
 
+## Motion
+
+The token layer ships a small motion scale (roles in DESIGN.md's Motion section):
+`--k-ease` (the default ease-out), `--k-ease-in` (exits), `--k-ease-in-out`
+(on-screen movement), `--k-ease-emphasized` (large arrivals), and the durations
+`--k-dur-fast`, `--k-dur` (the base step), and `--k-dur-slow`. Time your own
+transitions with them, so they follow the kit's reduced-motion contract:
+
+```css
+.panel-drawer {
+  transition: translate var(--k-dur-slow) var(--k-ease-emphasized);
+}
+```
+
+Reduced motion collapses every `--k-dur*` token to a near-zero step (`0.01ms`,
+so `transitionend` and an animation's `finished` promise still settle). It
+applies under the operating system's `prefers-reduced-motion: reduce` and,
+for a product's own Reduced choice, under `data-motion="reduce"` on the document
+root (on any other element it scopes to that subtree). The kit does not add a
+global `animation: none` or `transition-duration` reset; a product that wants
+one owns it. The easing tokens do not change.
+
+What the primitives do, in React and in their `k-*` mirrors alike:
+
+- `Dialog` / `k-dialog` fades and rises in when opened and fades out when
+  closed, with its backdrop. `showModal()` and `close()` are not delayed: focus
+  moves and the close event fires at once, and a closing dialog takes no pointer
+  events. Where a browser lacks the CSS `overlay` property, the dialog closes
+  instantly instead of fading out.
+- `Popover` / `k-popover`: the panel drops in from its trigger when it opens
+  and closes at once (React unmounts it).
+- `Tooltip` / `k-tooltip`: the bubble fades in from a step toward its trigger
+  and fades out.
+- `Toast` / `k-toast-host`: a toast rises in from the stack's edge.
+  `k-toast-host` fades a dismissed toast out before removing it; the toast is
+  inert and hidden from assistive technology from the moment it is dismissed,
+  and `k-toast-dismiss` fires then. A React app that wants the same exit adds
+  the `toast--leaving` class (through `className`) and unmounts the toast when
+  its transition ends.
+
+Every primitive animates only opacity and transforms (`npm run check:tokens`
+refuses layout, shadow, and filter transitions), so the motion stays on the
+compositor.
+
 ## Trust States
 
 Use a trust state, not a status tone, for the status of a claim. The states are Surface's claim

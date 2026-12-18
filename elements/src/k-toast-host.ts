@@ -62,10 +62,26 @@ export class KToastHost extends HTMLElement {
     close.textContent = "×";
 
     let timer = 0;
+    let dismissed = false;
     const dismiss = () => {
+      if (dismissed) return;
+      dismissed = true;
       if (timer) clearTimeout(timer);
-      toast.remove();
+      // The dismissal takes effect now: the toast leaves the accessibility
+      // tree and takes no input, and the event fires. Only its removal waits
+      // for the `.toast--leaving` fade, which reduced motion collapses (no
+      // running animation means it is removed at once).
+      toast.inert = true;
+      toast.setAttribute("aria-hidden", "true");
+      toast.classList.add("toast--leaving");
       this.dispatchEvent(new CustomEvent("k-toast-dismiss", { bubbles: true }));
+      // Only the fade's own transitions: a consumer's looping animation on the
+      // toast must not keep it on screen.
+      const fading = (toast.getAnimations?.() ?? []).filter(
+        (animation) => typeof CSSTransition !== "undefined" && animation instanceof CSSTransition,
+      );
+      if (fading.length === 0) toast.remove();
+      else void Promise.allSettled(fading.map((animation) => animation.finished)).then(() => toast.remove());
     };
     close.addEventListener("click", dismiss);
 
