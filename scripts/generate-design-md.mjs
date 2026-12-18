@@ -18,6 +18,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import postcss from "postcss";
 import selectorParser from "postcss-selector-parser";
+import { DURATION_TOKEN, reducedMotionScope } from "./reduced-motion.mjs";
 
 // Generator errors are contract violations, not crashes: print the message, exit 1.
 process.on("uncaughtException", (error) => {
@@ -44,7 +45,7 @@ const CLASSIFY = [
   [/^--k-(?:leading|tracking)-/, "omit:line-height and letter-spacing scales have no token group in the format; the type levels above resolve the steps their selectors use"],
   [/-soft$/, "omit:status soft fills are color-mix() of the active status hue, resolved at runtime per mode; the format cannot express a live reference inside color-mix()"],
   [/^--k-(?:shadow|elevation-)/, "omit:shadows have no token group in the format; see Elevation & Depth"],
-  [/^--k-(?:ease|dur)$/, "omit:motion has no token group in the format; see Motion"],
+  [/^--k-(?:ease|dur)(?:-[a-z]+)*$/, "omit:motion has no token group in the format; see Motion"],
   [/^--k-(?:border-|focus-ring-(?:width|offset)$)/, "omit:stroke widths have no token group in the format"],
   [/^--k-z-/, "omit:stacking order has no token group in the format"],
   // Trust-state line styles are border-style keywords (the non-color cue), not colors
@@ -151,6 +152,24 @@ const dimension = (value, prop) => {
   throw new Error(`${prop}: ${value} is not a DESIGN.md Dimension (px, em, rem).`);
 };
 const pendingRefs = []; // [group, key, target prop, scope], resolved once every rule is read
+// The reduced-motion scopes (scripts/reduced-motion.mjs) are the one conditional token
+// rule the contract allows. The format cannot say "only when", so their values are
+// listed in the trailing comment under the `reduced-motion` scope, and prose may quote
+// them as `--k-dur` (reduced-motion) = `value`. check:tokens pins what they declare.
+const REDUCED_REASON = "under reduced motion (@media (prefers-reduced-motion: reduce) and [data-motion=\"reduce\"]) the duration tokens collapse; the format cannot express a conditional value";
+const reducedMotion = (rule, file) => {
+  rule.walkDecls(/^--k-/, (decl) => {
+    const value = decl.value.replace(/\s+/g, " ").trim();
+    if (!DURATION_TOKEN.test(decl.prop)) throw new Error(`${file}: the reduced-motion rule "${rule.selector}" declares ${decl.prop}; only --k-dur* tokens may be conditional.`);
+    const key = `${decl.prop}|reduced-motion`;
+    if (declared.has(key)) {
+      if (declared.get(key) !== value) throw new Error(`${file}: the reduced-motion scopes disagree on ${decl.prop} (${declared.get(key)} vs ${value}).`);
+      return;
+    }
+    declared.set(key, value);
+    omitted.set(REDUCED_REASON, [...(omitted.get(REDUCED_REASON) ?? []), `${decl.prop} (reduced-motion): ${value}`]);
+  });
+};
 
 for (const file of ["tokens/tokens.css", "tokens/themes.css"]) {
   postcss.parse(read(file), { from: file }).walkRules((rule) => {
@@ -159,6 +178,10 @@ for (const file of ["tokens/tokens.css", "tokens/themes.css"]) {
     // differs from the block it mirrors, so the front matter names each value
     // once, from that block.
     if (rule.parent?.type === "root" && rule.selectors.every((selector) => selector.trim().startsWith('[data-theme="dark"]'))) return;
+    if (reducedMotionScope(rule)) {
+      reducedMotion(rule, file);
+      return;
+    }
     // A token rule inside @media/@supports would override conditionally; the format cannot
     // say "only when", so refuse rather than let it silently win or vanish.
     if (rule.parent?.type !== "root") {

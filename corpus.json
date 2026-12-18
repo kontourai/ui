@@ -41,6 +41,10 @@
       "section": "Concepts"
     },
     {
+      "source": "docs/decisions/motion.md",
+      "section": "Concepts"
+    },
+    {
       "source": "tokens/fonts/README.md",
       "section": "Reference",
       "covers": [
@@ -100,6 +104,11 @@
       "id": "static-html",
       "title": "Vendoring assets into static HTML consoles",
       "source": "docs/consumer-guide.md#static-html-consumer"
+    },
+    {
+      "id": "motion",
+      "title": "Motion tokens and reduced motion",
+      "source": "docs/consumer-guide.md#motion"
     },
     {
       "id": "trust-states",

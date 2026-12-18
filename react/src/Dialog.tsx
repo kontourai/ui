@@ -46,19 +46,15 @@ export function Dialog({
     else if (!open && node.open) node.close();
   }, [open]);
 
-  useEffect(() => {
-    const node = ref.current;
-    if (!node) return;
-    const handleClose = () => onClose?.();
-    node.addEventListener("close", handleClose);
-    return () => node.removeEventListener("close", handleClose);
-  }, [onClose]);
-
   return (
     <dialog
       ref={ref}
       className={["dialog", className].filter(Boolean).join(" ")}
       aria-label={ariaLabel ?? title}
+      // React binds the native close event to this element once and swaps
+      // the handler on render, so an inline onClose from the consumer no
+      // longer removes and re-adds a DOM listener on every render.
+      onClose={() => onClose?.()}
       onCancel={(event) => {
         if (!dismissible) {
           event.preventDefault();

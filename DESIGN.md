@@ -292,7 +292,12 @@ components:
 #     --k-font-display (console): "Aptos Narrow", "DIN Condensed", "IBM Plex Sans Condensed", "Gill Sans", sans-serif
 # - motion has no token group in the format; see Motion:
 #     --k-ease: cubic-bezier(0.22, 1, 0.36, 1)
+#     --k-ease-in: cubic-bezier(0.4, 0, 1, 1)
+#     --k-ease-in-out: cubic-bezier(0.4, 0, 0.2, 1)
+#     --k-ease-emphasized: cubic-bezier(0.2, 0, 0, 1)
+#     --k-dur-fast: 0.12s
 #     --k-dur: 0.16s
+#     --k-dur-slow: 0.24s
 # - stroke widths have no token group in the format:
 #     --k-border-thin: 1px
 #     --k-border-thick: 2px
@@ -313,6 +318,10 @@ components:
 #     --k-z-modal: 1200
 #     --k-z-popover: 1300
 #     --k-z-toast: 1400
+# - under reduced motion (@media (prefers-reduced-motion: reduce) and [data-motion="reduce"]) the duration tokens collapse; the format cannot express a conditional value:
+#     --k-dur-fast (reduced-motion): 0.01ms
+#     --k-dur (reduced-motion): 0.01ms
+#     --k-dur-slow (reduced-motion): 0.01ms
 ---
 
 # Kontour Design System
@@ -1207,8 +1216,34 @@ Don't:
 
 ## Motion
 
-Shipped tokens: `--k-ease` and `--k-dur` (values in the front matter comment). Exact durations
-and easing beyond these are OPEN.
+Shipped tokens (values in the front matter comment), each a role:
+
+| Token | Role |
+| --- | --- |
+| `--k-ease` | The default ease-out: arrivals, hover and press feedback. |
+| `--k-ease-in` | Exits: a surface accelerates away. |
+| `--k-ease-in-out` | Movement that stays on screen, such as a toggle's thumb. |
+| `--k-ease-emphasized` | Large, deliberate arrivals, such as a page or panel transition. |
+| `--k-dur-fast` | Exits, tooltips, and small feedback. |
+| `--k-dur` | The base step. |
+| `--k-dur-slow` | Dialogs and other large surfaces entering. |
+
+`--k-ease` and `--k-dur` are the original pair and keep their names and values; the others were
+added beside them. **Adopted, as proposed** ([motion decision](docs/decisions/motion.md)): the
+roles and the reduced-motion contract below. The exact values stay OPEN: the owner may retune
+any of them without renaming a role.
+
+- Animate opacity and transforms (`translate`, `scale`); colors only for state feedback. Never
+  animate layout properties, shadows, or filters, and never write `transition: all`;
+  `npm run check:tokens` enforces this on the shipped primitives.
+- An exit is a step shorter than its entrance and uses `--k-ease-in`.
+- Motion never delays meaning. A dialog's focus move and close event, a dismissed toast's
+  announcement, and a popover's open state take effect at once; only the visual settles.
+- Reduced motion collapses every duration token: `--k-dur-fast` (reduced-motion) = `0.01ms`,
+  `--k-dur` (reduced-motion) = `0.01ms`, `--k-dur-slow` (reduced-motion) = `0.01ms`. Two triggers
+  share that contract: the operating system's `prefers-reduced-motion: reduce`, and
+  `data-motion="reduce"` on the document root (or on any element, for its subtree) for a
+  product's own Reduced choice. The kit sets no global animation reset; a product owns its own.
 
 Preferred metaphors:
 
@@ -1492,7 +1527,8 @@ Contour spacing and line weights as a family-wide rule; contour-derived marks fo
 products (they are flat UI icons, [#75](https://github.com/kontourai/ui/issues/75); none is
 published before the owner sees it at real sizes); stacked and per-product lockups; app-icon
 treatments; complete typography tuning; environment colors, and release-channel colors beyond
-Station's app icon and favicons; exact motion durations and easing; final breakpoints; final
+Station's app icon and favicons; exact motion durations and easing (the roles are adopted as
+proposed, see [Motion](#motion)); final breakpoints; final
 component-library mappings.
 
 ## Final Principle
