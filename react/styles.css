@@ -478,7 +478,9 @@
   font-family: var(--k-font-ui);
   font-size: var(--k-text-md);
   line-height: var(--k-leading-normal);
-  transition: border-color var(--k-dur) var(--k-ease), box-shadow var(--k-dur) var(--k-ease);
+  /* Border color only: the focus ring (a box-shadow) appears at once, so
+     keyboard focus is never shown late and no frame repaints a shadow. */
+  transition: border-color var(--k-dur) var(--k-ease);
 }
 
 .control::placeholder {
