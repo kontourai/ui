@@ -41,6 +41,10 @@
       "section": "Concepts"
     },
     {
+      "source": "docs/decisions/motion.md",
+      "section": "Concepts"
+    },
+    {
       "source": "tokens/fonts/README.md",
       "section": "Reference",
       "covers": [

@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { trustStatesFromSource } from "./trust-states-source.mjs";
+import { DURATION_TOKEN, REDUCED_DURATION, REDUCED_MOTION_MEDIA, REDUCED_MOTION_SELECTOR, reducedMotionScope } from "./reduced-motion.mjs";
 import postcss from "postcss";
 import selectorParser from "postcss-selector-parser";
 import valueParser from "postcss-value-parser";
@@ -471,6 +472,123 @@ if (reactColors.length > 0) {
 for (const [file, content] of Object.entries(tokenFiles)) {
   assertExcludes(content, "@kontour/console-kit", `${file} must not reference @kontour/console-kit.`);
 }
+
+// Motion (docs/decisions/motion.md). The scale keeps the original --k-ease and
+// --k-dur names and values (consumers read them) and adds roles beside them.
+// Every duration token collapses to REDUCED_DURATION in both reduced-motion
+// scopes, which declare nothing else, and no other scope declares a duration:
+// a theme's --k-dur on a descendant would override the collapse for its subtree.
+const MOTION_TOKENS = {
+  "--k-ease": "cubic-bezier(0.22, 1, 0.36, 1)",
+  "--k-dur": "0.16s",
+};
+const MOTION_ROLES = ["--k-ease-in", "--k-ease-in-out", "--k-ease-emphasized", "--k-dur-fast", "--k-dur-slow"];
+{
+  const rootDurations = new Map();
+  const reduced = { media: null, attribute: null };
+  const tokenSources = [["tokens/tokens.css", tokenFiles["tokens/tokens.css"]], ["tokens/themes.css", tokenFiles["tokens/themes.css"]]];
+  for (const [file, css] of tokenSources) {
+    postcss.parse(css, { from: file }).walkRules((rule) => {
+      const scope = reducedMotionScope(rule);
+      const decls = rule.nodes.filter((node) => node.type === "decl" && node.prop.startsWith("--k-"));
+      if (scope) {
+        if (file !== "tokens/tokens.css") throw new Error(`${file}: the reduced-motion scope "${rule.selector}" belongs in tokens/tokens.css.`);
+        if (reduced[scope]) throw new Error(`tokens/tokens.css: more than one ${scope === "media" ? `@media ${REDUCED_MOTION_MEDIA} :root` : REDUCED_MOTION_SELECTOR} rule.`);
+        reduced[scope] = new Map(decls.map((decl) => [decl.prop, decl.value.trim()]));
+        for (const decl of decls) {
+          if (!DURATION_TOKEN.test(decl.prop)) throw new Error(`tokens/tokens.css ${rule.selector}: declares ${decl.prop}; a reduced-motion scope collapses durations and declares nothing else.`);
+        }
+        return;
+      }
+      const isRoot = file === "tokens/tokens.css" && rule.parent?.type === "root" && rule.selector.trim() === ":root";
+      for (const decl of decls) {
+        if (!DURATION_TOKEN.test(decl.prop)) continue;
+        if (!isRoot) throw new Error(`${file} ${rule.selector}: declares ${decl.prop}; durations are declared only at :root and in the reduced-motion scopes, so no scope can undo the collapse.`);
+        rootDurations.set(decl.prop, decl.value.trim());
+      }
+    });
+  }
+  const rootBlock = tokenBlock(":root");
+  for (const [token, value] of Object.entries(MOTION_TOKENS)) {
+    if (rootBlock.get(token) !== value) throw new Error(`tokens/tokens.css :root: ${token} must stay ${value} (found ${rootBlock.get(token) ?? "nothing"}); consumers read it, so a new step gets a new name.`);
+  }
+  for (const token of MOTION_ROLES) {
+    if (!rootBlock.has(token)) throw new Error(`tokens/tokens.css :root: missing motion token ${token}.`);
+  }
+  for (const [token, value] of rootDurations) {
+    if (!/^\d*\.?\d+m?s$/.test(value) || Number.parseFloat(value) <= 0) throw new Error(`tokens/tokens.css :root: ${token}: ${value} must be a positive literal time.`);
+  }
+  for (const [scope, label] of [["media", `@media ${REDUCED_MOTION_MEDIA} { :root }`], ["attribute", REDUCED_MOTION_SELECTOR]]) {
+    const declared = reduced[scope];
+    if (!declared) throw new Error(`tokens/tokens.css: missing the reduced-motion scope ${label}.`);
+    for (const token of rootDurations.keys()) {
+      if (declared.get(token) !== REDUCED_DURATION) throw new Error(`tokens/tokens.css ${label}: ${token} must collapse to ${REDUCED_DURATION} (found ${declared.get(token) ?? "nothing"}).`);
+    }
+    for (const token of declared.keys()) {
+      if (!rootDurations.has(token)) throw new Error(`tokens/tokens.css ${label}: ${token} is not a :root duration token.`);
+    }
+  }
+}
+
+// Primitive motion stays cheap and collapsible (docs/decisions/motion.md):
+// every transition in react/styles.css names its properties (never `all`),
+// animates only opacity, transforms, colors, or the discrete visibility,
+// display, and overlay, and times every step with a --k-dur* token, so the
+// reduced-motion collapse reaches it. Layout properties, shadows, and filters
+// repaint or reflow every frame and are refused. Animations other than
+// infinite activity loops (spinner, skeleton) take a --k-dur* token too.
+const TRANSITIONABLE = new Set([
+  "opacity", "transform", "translate", "scale", "rotate",
+  "color", "background", "background-color", "border-color", "outline-color",
+  "visibility", "display", "overlay",
+]);
+const TIMING_KEYWORDS = new Set(["linear", "ease", "ease-in", "ease-out", "ease-in-out", "step-start", "step-end", "allow-discrete", "normal"]);
+const isTime = (word) => /^-?\d*\.?\d+m?s$/i.test(word);
+const isMotionVar = (node) => node.type === "function" && node.value === "var" && /^--k-(?:dur|ease)(?:-[a-z]+)*$/.test(node.nodes[0]?.value ?? "");
+const segmentsOf = (value) => {
+  const segments = [[]];
+  for (const node of valueParser(value).nodes) {
+    if (node.type === "div" && node.value === ",") segments.push([]);
+    else if (node.type !== "space" && node.type !== "comment") segments.at(-1).push(node);
+  }
+  return segments;
+};
+let motionDecls = 0;
+postcss.parse(tokenFiles["react/styles.css"]).walkDecls((decl) => {
+  const prop = decl.prop.toLowerCase();
+  if (!/^(?:transition|transition-property|transition-duration|animation|animation-duration)$/.test(prop)) return;
+  const where = decl.parent?.type === "rule" ? describeRule(decl.parent) : "react/styles.css";
+  motionDecls += 1;
+  for (const segment of segmentsOf(decl.value)) {
+    const words = segment.filter((node) => node.type === "word").map((node) => node.value.toLowerCase());
+    if (words.length === 1 && words[0] === "none" && segment.length === 1) continue;
+    for (const node of segment) {
+      if (node.type === "function" && node.value === "var" && !isMotionVar(node)) throw new Error(`${where}: ${decl.prop} reads ${valueParser.stringify(node)}; motion reads only --k-dur* and --k-ease* tokens.`);
+    }
+    if (prop.startsWith("animation")) {
+      if (words.includes("infinite")) continue;
+      const literal = words.find((word) => isTime(word) && Number.parseFloat(word) !== 0);
+      if (literal) throw new Error(`${where}: ${decl.prop}: ${decl.value}: ${literal} is a literal duration; time a one-shot animation with a --k-dur* token so reduced motion collapses it.`);
+      continue;
+    }
+    if (prop === "transition" || prop === "transition-property") {
+      const names = words.filter((word) => !isTime(word) && !TIMING_KEYWORDS.has(word));
+      for (const name of names) {
+        if (name === "all") throw new Error(`${where}: ${decl.prop}: ${decl.value}: transition names its properties, never all.`);
+        if (!TRANSITIONABLE.has(name)) throw new Error(`${where}: ${decl.prop}: ${decl.value}: ${name} is not a compositor or color property; transitions animate only ${[...TRANSITIONABLE].join(", ")}.`);
+      }
+    }
+    if (prop === "transition" || prop === "transition-duration") {
+      const literal = words.find((word) => isTime(word) && Number.parseFloat(word) !== 0);
+      if (literal) throw new Error(`${where}: ${decl.prop}: ${decl.value}: ${literal} is a literal duration; read a --k-dur* token so reduced motion collapses it.`);
+      const instant = words.some((word) => isTime(word) && Number.parseFloat(word) === 0);
+      if (prop === "transition" && !instant && !segment.some((node) => isMotionVar(node) && node.nodes[0].value.startsWith("--k-dur"))) {
+        throw new Error(`${where}: ${decl.prop}: ${decl.value}: each transition reads a --k-dur* token for its duration.`);
+      }
+    }
+  }
+});
+if (motionDecls < 10) throw new Error(`react/styles.css: only ${motionDecls} motion declarations scanned.`);
 
 console.log("Kontour UI token smoke check passed.");
 

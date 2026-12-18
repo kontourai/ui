@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import postcss from "postcss";
 import { trustStatesFromSource } from "./trust-states-source.mjs";
+import { isReducedMotionMedia, reducedMotionScope } from "./reduced-motion.mjs";
 // The exported module runtimes validate white-label themes with (ui#83). This
 // check rates the shipped themes through the same functions and pairs, so the
 // package and a runtime cannot disagree about what passes.
@@ -27,13 +28,16 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // values set elsewhere (the tokens.css reset repeats :root; a theme's island
 // block repeats its base block), so they are checked as mirrors instead.
 // Tokens inside an at-rule would apply conditionally, which nothing here
-// rates, so they fail.
+// rates, so they fail. The reduced-motion scopes (scripts/reduced-motion.mjs)
+// are skipped: they hold only durations, and check:tokens pins them.
 const failures = [];
 const topRules = [];
 const norm = (text) => text.replace(/\s+/g, " ").trim();
 const declsOf = (rule) => new Map(rule.nodes.filter((node) => node.type === "decl" && node.prop.startsWith("--k-")).map((decl) => [decl.prop, norm(decl.value)]));
 for (const file of ["tokens/tokens.css", "tokens/themes.css"]) {
   postcss.parse(readFileSync(path.join(root, file), "utf8"), { from: file }).each((node) => {
+    if (node.type === "rule" && reducedMotionScope(node)) return;
+    if (node.type === "atrule" && isReducedMotionMedia(node)) return;
     if (node.type === "rule") topRules.push({ file, node, selector: norm(node.selector), selectors: node.selectors.map(norm), decls: declsOf(node) });
     else if (node.type === "atrule") {
       let holdsTokens = false;
