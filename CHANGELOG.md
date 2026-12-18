@@ -1,5 +1,26 @@
 # Changelog
 
+## [1.21.0](https://github.com/kontourai/ui/compare/v1.20.1...v1.21.0) (2026-12-18)
+
+
+### Features
+
+* motion tokens, overlay enter/exit motion, and primitive perf fixes ([#132](https://github.com/kontourai/ui/issues/132)) ([3f39e42](https://github.com/kontourai/ui/commit/3f39e42c051afa587ae462805fc92fd0847b5a90))
+* **react:** add enter and exit motion to Dialog, Popover, Tooltip, and Toast ([13118b3](https://github.com/kontourai/ui/commit/13118b3379d9d4a149744006777fcd0d9c060344))
+* **tokens:** add a motion scale with a reduced-motion collapse ([c33a3ff](https://github.com/kontourai/ui/commit/c33a3ff8dfe416f6b276264f87511b5b76617b7b))
+
+
+### Documentation
+
+* declare Corpus v2 purpose and building blocks ([#125](https://github.com/kontourai/ui/issues/125)) ([525fcc5](https://github.com/kontourai/ui/commit/525fcc5e1f22ef47a490cac7556545c78a6071b0))
+* record Station sentence-case ruling ([#131](https://github.com/kontourai/ui/issues/131)) ([e8d2012](https://github.com/kontourai/ui/commit/e8d2012520a23644d807411a450f145e5f6a8245))
+* require source-bound freshness reviews ([#130](https://github.com/kontourai/ui/issues/130)) ([07fec1e](https://github.com/kontourai/ui/commit/07fec1e2cf4b92ebbca5f5fa78484427cfe3e24f))
+
+
+### Performance
+
+* **react:** bind Dialog close natively and show the control focus ring at once ([bea9ae4](https://github.com/kontourai/ui/commit/bea9ae47f97ff063ce15346684695080c8b0f85e))
+
 ## [1.20.1](https://github.com/kontourai/ui/compare/v1.20.0...v1.20.1) (2026-10-13)
 
 
