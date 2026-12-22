@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.21.1](https://github.com/kontourai/ui/compare/v1.21.0...v1.21.1) (2026-12-22)
+
+
+### Fixes
+
+* **tokens:** make light status text readable on its own soft fill ([#133](https://github.com/kontourai/ui/issues/133)) ([78395c7](https://github.com/kontourai/ui/commit/78395c71b5df8ee464aeef2de8cf2c7c70153ff9))
+
 ## [1.21.0](https://github.com/kontourai/ui/compare/v1.20.1...v1.21.0) (2026-12-18)
 
 
