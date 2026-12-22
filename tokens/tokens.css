@@ -253,11 +253,11 @@
   --k-action: #0e7c64;
   --k-action-contrast: #ffffff;
   --k-focus: #0e7c64;
-  --k-positive: #168257;
-  --k-caution: #8a5a00;
-  --k-negative: #c83b3b;
+  --k-positive: #246e47;
+  --k-caution: #854d00;
+  --k-negative: #b62740;
   --k-neutral: #5f6975;
-  --k-active: #3f6fd6;
+  --k-active: #2858c2;
   --k-status-contrast: #ffffff;
 
   /* Light trust inks are dark enough that each label clears AA on its own

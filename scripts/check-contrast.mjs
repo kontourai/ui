@@ -335,6 +335,34 @@ for (const theme of themes) {
     }
   }
 }
+// Status text on its own soft fill. The fill is translucent, so what the text
+// sits on depends on the surface below it: composite the fill over each surface
+// first, as a browser does, then rate the tone against the result.
+const SOFT_FILL = /^color-mix\(in oklab, var\((--k-[a-z]+)\) (\d+)%, transparent\)$/;
+const softFills = new Map();
+for (const decl of css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/(--k-[a-z]+)-soft:\s*([^;]+);/g)) {
+  const [, tone, percent] = SOFT_FILL.exec(norm(decl[2])) ?? [];
+  if (tone !== decl[1]) failures.push(`${decl[1]}-soft: ${norm(decl[2])} is not color-mix(in oklab, var(${decl[1]}) N%, transparent); the contrast check cannot rate it.`);
+  else softFills.set(tone, Math.max(softFills.get(tone) ?? 0, Number(percent)));
+}
+const composite = (tone, percent, surface) => {
+  const channel = (hex, offset) => Number.parseInt(hex.slice(offset, offset + 2), 16);
+  return `#${[1, 3, 5].map((offset) => Math.round((channel(tone, offset) * percent + channel(surface, offset) * (100 - percent)) / 100).toString(16).padStart(2, "0")).join("")}`;
+};
+for (const tone of STATUS) if (!softFills.has(tone)) failures.push(`${tone}-soft is not declared.`);
+for (const theme of themes) {
+  for (const light of [false, true]) {
+    const tokens = resolve(theme, light);
+    for (const [tone, percent] of softFills) {
+      for (const surface of ["--k-bg", "--k-panel", "--k-panel-raised"]) {
+        checked += 1;
+        const ratio = contrastRatio(tokens[tone], composite(tokens[tone], percent, tokens[surface]));
+        if (ratio < 4.5) failures.push(`${theme || "default"}:${light ? "light" : "dark"} ${tone} on ${tone}-soft over ${surface} = ${ratio.toFixed(2)}:1 (needs 4.5:1 — status text on its own fill)`);
+      }
+    }
+  }
+}
+
 // Trust states must never collapse into one generic confidence color: in each
 // resolved theme and mode, no two states share an ink or a fill, and no two
 // inks sit closer than TRUST_INK_MIN_DELTA_E in OKLab (distinct values that

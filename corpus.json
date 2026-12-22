@@ -45,6 +45,10 @@
       "section": "Concepts"
     },
     {
+      "source": "docs/decisions/status-colors.md",
+      "section": "Concepts"
+    },
+    {
       "source": "tokens/fonts/README.md",
       "section": "Reference",
       "covers": [

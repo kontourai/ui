@@ -11,3 +11,4 @@ Numbered ADRs under `docs/adr/` are frozen history and are not listed here.
 | Topic | Status | Decision |
 | --- | --- | --- |
 | [motion](./motion.md) | current | Motion tokens and primitive motion |
+| [status-colors](./status-colors.md) | current | Status tones as text |

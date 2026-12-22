@@ -60,11 +60,11 @@ colors:
   action-light: "#0e7c64"
   action-contrast-light: "#ffffff"
   focus-light: "#0e7c64"
-  positive-light: "#168257"
-  caution-light: "#8a5a00"
-  negative-light: "#c83b3b"
+  positive-light: "#246e47"
+  caution-light: "#854d00"
+  negative-light: "#b62740"
   neutral-light: "#5f6975"
-  active-light: "#3f6fd6"
+  active-light: "#2858c2"
   status-contrast-light: "#ffffff"
   trust-unknown-light: "#535c66"
   trust-unknown-fill-light: "#eeeff0"
@@ -147,10 +147,10 @@ colors:
   text-console-light: "#1e2319"
   text-muted-console-light: "#596250"
   text-faint-console-light: "#68705f"
-  positive-console-light: "#2f7d32"
-  caution-console-light: "#8a6500"
-  negative-console-light: "#b93a36"
-  active-console-light: "#247f75"
+  positive-console-light: "#186e3a"
+  caution-console-light: "#775910"
+  negative-console-light: "#ae2f2d"
+  active-console-light: "#156159"
   status-contrast-console-light: "#ffffff"
   brand-flow-light: "#1f6f88"
   action-flow-light: "#1f6f88"
@@ -523,7 +523,7 @@ Color roles, not values. The values for each mode and theme are in the front mat
 | `--k-focus` | Keyboard focus color, checked against page and panel surfaces. |
 | `--k-status-contrast` | Text on filled status tones, independent of the brand slot. |
 | `--k-positive`, `--k-caution`, `--k-negative`, `--k-active`, `--k-neutral` | Shared status tones (see below). |
-| `--k-*-soft` | Low-alpha tone fills behind status text; derived at runtime from the active tone. |
+| `--k-*-soft` | Low-alpha tone fills behind status text; derived at runtime from the active tone. A tone used as text on its own fill meets WCAG AA for normal text over `--k-bg`, `--k-panel`, and `--k-panel-raised` in every theme and mode; `npm run check:contrast` rates all three. |
 | `--k-focus-ring` | Compatibility alias of `--k-focus`; redeclared in scopes that change focus. New primitives read the focus role directly. |
 | `--k-trust-<state>` | Trust-state ink: the label, glyph, and border of that state's chip (see [Trust UX](#trust-ux)). One per state, never shared. |
 | `--k-trust-<state>-fill` | The chip's own background, so its label pair does not depend on the surface it sits on. |
