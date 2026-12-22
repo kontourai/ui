@@ -32,13 +32,14 @@ A lighter fill could not solve it. The default green measured 4.37:1 on
 `--k-bg` with no fill at all, so the tone itself had to change.
 
 Darkening each tone on its own would have brought amber and red much closer
-together under deuteranopia (0.062 to 0.028 apart in OKLab), and Console's green
-and teal together under tritanopia. The values were instead chosen to pass
-contrast and keep the four tones apart. For the default palette the search also
-kept them apart from a teal (`#0e7c64`) and a violet (`#7c3aed`) accent. The
-closest default pair is 0.048 apart, up from 0.013, under normal vision,
-protanopia, deuteranopia, and tritanopia. The closest Console pair is 0.027
-apart, up from 0.025.
+together under deuteranopia (0.062 to 0.028 apart in OKLab), and Console's
+green and teal together under tritanopia. The values were instead chosen to
+pass contrast and keep the four tones apart. The default blue keeps the hue it
+had: an indigo passed the same checks but no longer read as the same blue. For
+the default palette the search also kept them apart from a teal (`#0e7c64`) and
+a violet (`#7c3aed`) accent. The closest default pair is 0.048 apart, up from
+0.013, under normal vision, protanopia, deuteranopia, and tritanopia. The
+closest Console pair is 0.027 apart, up from 0.025.
 
 ## Boundary
 

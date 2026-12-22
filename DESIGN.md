@@ -64,7 +64,7 @@ colors:
   caution-light: "#854d00"
   negative-light: "#b62740"
   neutral-light: "#5f6975"
-  active-light: "#4d56c2"
+  active-light: "#2858c2"
   status-contrast-light: "#ffffff"
   trust-unknown-light: "#535c66"
   trust-unknown-fill-light: "#eeeff0"
